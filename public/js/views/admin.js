@@ -43,9 +43,7 @@ export async function config(root, ctx) {
   <div class="card"><h3>Dados de exemplo</h3><p class="muted small">Carrega produtos, clientes e cilindros de demonstração. Só funciona com o cadastro de produtos vazio.</p><button class="btn" id="ex">Carregar exemplo</button></div>
   <div class="card"><h3>Cópia na nuvem (Supabase) — para o dono ver de casa</h3><div class="stack">
     <div class="muted small">A loja continua funcionando sem internet. Quando há conexão, vendas, estoque, financeiro e OS são copiados para a nuvem (só leitura). Senhas, fotos e assinaturas não sobem.</div>
-    <label class="f"><span><input type="checkbox" id="nv-on" ${nuvem.ligado ? 'checked' : ''}> Enviar os dados da loja para a nuvem</span></label>
-    ${fld('Endereço do projeto (URL)', `<input id="nv-url" value="${esc(nuvem.url)}" placeholder="https://xxxx.supabase.co">`)}
-    ${fld('Chave secreta', `<input id="nv-key" type="password" autocomplete="off" placeholder="${nuvem.tem_chave ? 'já salva (deixe vazio para manter)' : 'cole aqui a chave secret'}">`)}
+    <label class="f"><span><input type="checkbox" id="nv-on" ${nuvem.ligado ? 'checked' : ''}> Enviar os dados da loja para a nuvem (entra sozinho ao fazer login com o e-mail do dono)</span></label>
     <div id="nv-st" class="small"></div>
     <div class="row"><button class="btn p" id="nv-save">Salvar</button> <button class="btn" id="nv-all">Enviar tudo de novo</button></div></div></div>
   <div class="card"><h3>Onde ficam os dados</h3><div class="small muted" style="word-break:break-all">Banco: ${esc(rede.dataDir)}<br>Backups: ${esc(rede.backupDir)}</div></div></div></div>`;
@@ -56,12 +54,12 @@ export async function config(root, ctx) {
   $('#net').onclick = async () => { try { await api('/rede', { method: 'PUT', body: { lan: $('#lan').checked, port: $('#port').value } });
     if (window.friogest?.restart) { toast('Reiniciando…'); window.friogest.restart(); } else toast('Salvo. Reinicie o programa para aplicar.', 'ok'); } catch (e) { fail(e); } };
   // ---- nuvem
-  const nvDesenha = n => { $('#nv-st').innerHTML = !n.ligado ? '<span class="muted">Desligado.</span>' :
+  const nvDesenha = n => { $('#nv-st').innerHTML = (n.vinculado ? `<div class="muted small">Conta da nuvem: <b>${esc(n.email)}</b></div>` : '<div class="alert info small">Ainda não vinculada: saia e entre no FrioGest com o e-mail e a senha do dono para ligar sozinho.</div>') + (!n.ligado ? '<span class="muted">Desligado.</span>' :
     (n.ultimoErro ? `<div class="alert err small">${esc(n.ultimoErro)}</div>` : n.ultimoOk ? `<div class="alert ok small">Em dia. Último envio: ${esc(fdt(n.ultimoOk))}.</div>` : '<div class="alert info small">Aguardando o primeiro envio…</div>') +
-    `<div class="muted small">${n.pendentes} alteração(ões) esperando envio.</div>`; };
+    `<div class="muted small">${n.pendentes} alteração(ões) esperando envio.</div>`); };
   nvDesenha(nuvem);
-  $('#nv-save').onclick = async () => { try { const n = await api('/nuvem', { method: 'PUT', body: { ligado: $('#nv-on').checked, url: $('#nv-url').value, key: $('#nv-key').value } });
-    $('#nv-key').value = ''; nvDesenha(n); toast('Salvo', 'ok'); setTimeout(async () => { try { nvDesenha(await api('/nuvem')); } catch { /* ignora */ } }, 4000); } catch (e) { fail(e); } };
+  $('#nv-save').onclick = async () => { try { const n = await api('/nuvem', { method: 'PUT', body: { ligado: $('#nv-on').checked } });
+    nvDesenha(n); toast('Salvo', 'ok'); setTimeout(async () => { try { nvDesenha(await api('/nuvem')); } catch { /* ignora */ } }, 4000); } catch (e) { fail(e); } };
   $('#nv-all').onclick = async () => { try { nvDesenha(await api('/nuvem/enviar', { method: 'POST' })); toast('Reenviando tudo…', 'ok'); } catch (e) { fail(e); } };
   $('#ex').onclick = async () => { if (await confirmBox({ msg: 'Carregar dados de exemplo?', ok: 'Carregar' })) try { await api('/config/exemplo', { method: 'POST' }); toast('Exemplo carregado', 'ok'); } catch (e) { fail(e); } };
   // ---- impressora térmica

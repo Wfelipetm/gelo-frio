@@ -85,7 +85,7 @@ function createServer(opts) {
   });
 
   const close = () => { try { sync.parar(); db.close(); } catch { /* ignora */ } };
-  return { app, db, file, listen, close, makeBackup };
+  return { app, db, file, listen, close, makeBackup, sync };
 }
 
 module.exports = { createServer };

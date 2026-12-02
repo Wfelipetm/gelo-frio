@@ -63,12 +63,12 @@ async function renderLogin(msg = '', { auto = false } = {}) {
       <div class="foot">Versão ${esc(info.versao || '')}</div></section>
     <div class="side-form"><div class="box">${logo.replace('class="logo"', 'class="logo mini"')}
     <h1>Entrar</h1><p class="sub">Acesse com seu usuário e senha.</p>
-    <form id="lf"><label class="f">Usuário<input name="username" autocomplete="username" value="${esc(lerCookie('fg_user'))}" ${lerCookie('fg_user') ? '' : 'autofocus'}></label>
+    <form id="lf"><label class="f">Usuário ou e-mail<input name="username" autocomplete="username" value="${esc(lerCookie('fg_user'))}" ${lerCookie('fg_user') ? '' : 'autofocus'}></label>
     <label class="f">Senha<input name="password" type="password" autocomplete="current-password" ${lerCookie('fg_user') ? 'autofocus' : ''}></label>
     <label class="f chk"><span><input type="checkbox" name="lembrar" ${lerCookie('fg_manter') !== '0' ? 'checked' : ''}> Manter conectado neste computador (não guarda a senha)</span></label>
     <div class="alert err ${msg ? '' : 'hide'}" id="lerr">${esc(msg)}</div>
     <button class="btn p lg">Entrar</button>
-    ${info.primeiro_acesso && !info.demo ? `<div class="alert info small">Primeiro acesso? Entre com o usuário <b>master</b> e a senha <b>master123</b>. O sistema vai pedir para você criar uma senha nova.</div>` : ''}
+    ${info.primeiro_acesso && !info.demo ? `<div class="alert info small">Primeiro acesso? Entre com o <b>e-mail e a senha do dono</b> (a cópia na nuvem liga sozinha). Também vale o usuário <b>master</b> com a senha <b>master123</b>: o sistema pede uma senha nova.</div>` : ''}
     </form>
     ${info.demo ? `<div class="demo-card"><div><b>Modo demonstração</b> — dados fictícios, nada é gravado de verdade.</div><button class="btn p" id="demo-go" type="button">${icon('play', 15)} Entrar na demonstração</button></div>` : ''}</div></div></div>`;
   $('#lf').onsubmit = async e => {

@@ -19,13 +19,27 @@ module.exports = (r, ctx) => {
   r.get('/info', wrap(() => ({ app: 'FrioGest', versao: opts.version || '1.0.0', demo: !!opts.demo, primeiro_acesso: !!db.prepare('SELECT must_change FROM users WHERE id=1').pluck().get() })));
 
   // ---------- sessão ----------
-  r.post('/login', wrap((req, res) => {
-    const out = A.login(db, req.body.username, req.body.password, req.body.lembrar === true, req.ip);
-    if (out.erro) throw bad(out.erro, 401);
-    res.setHeader('Set-Cookie', out.remember ? [A.cookie(out.token), A.cookieRm(out.remember)] : A.cookie(out.token));
-    S.log(out.user, 'login', null);
-    return { user: A.publicUser(out.user) };
-  }));
+  r.post('/login', async (req, res, next) => {
+    try {
+      const b = req.body || {};
+      const lembrar = b.lembrar === true;
+      let out = A.login(db, b.username, b.password, lembrar, req.ip);
+      let aviso = '';
+      // e-mail + senha da NUVEM (Supabase): cria/atualiza o usuário master local e liga a cópia na nuvem
+      if (out.erro && !/Muitas tentativas/.test(out.erro) && /@/.test(String(b.username || ''))) {
+        try {
+          const n = await ctx.sync.loginNuvem(b.username, b.password);
+          if (n) { out = A.login(db, n.email, b.password, lembrar, req.ip); S.log(null, 'nuvem.login', n.email); }
+        } catch (e) { if (e.name === 'SemInternet') aviso = ' (Sem internet para conferir o e-mail na nuvem.)'; else console.error('Login pela nuvem:', e.message); }
+      } else if (!out.erro && /@/.test(out.user.username) && out.user.role === 'master') {
+        ctx.sync.religar(out.user.username, b.password).catch(() => {}); // garante a sessão da nuvem sem travar o login
+      }
+      if (out.erro) throw bad(out.erro + aviso, 401);
+      res.setHeader('Set-Cookie', out.remember ? [A.cookie(out.token), A.cookieRm(out.remember)] : A.cookie(out.token));
+      S.log(out.user, 'login', null);
+      res.json({ user: A.publicUser(out.user) });
+    } catch (e) { next(e); }
+  });
   r.post('/logout', wrap((req, res) => {
     if (req.sid) A.logout(req.sid, A.parseCookies(req).rm);
     res.setHeader('Set-Cookie', [A.cookie('', 0), A.cookieRm('', 0)]);
@@ -136,8 +150,8 @@ module.exports = (r, ctx) => {
   // ---------- espelho na nuvem (Supabase) ----------
   r.get('/nuvem', need('config'), wrap(() => ctx.sync.status()));
   r.put('/nuvem', need('config'), wrap(req => {
-    try { ctx.sync.salvar(req.body || {}); } catch (e) { throw bad(e.message); }
-    S.log(req.user, 'nuvem.salvar', `ligado=${!!req.body.ligado}`);
+    try { if (req.body && req.body.ligado) ctx.sync.ligar(); else ctx.sync.desligar(); } catch (e) { throw bad(e.message); }
+    S.log(req.user, 'nuvem.salvar', `ligado=${!!(req.body && req.body.ligado)}`);
     return ctx.sync.status();
   }));
   r.post('/nuvem/enviar', need('config'), wrap(req => {

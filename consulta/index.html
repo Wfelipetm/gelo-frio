@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FrioGest — Consulta do dono</title>
+<style>
+:root{--bg:#F3F6FA;--card:#fff;--ink:#13233A;--muted:#55667E;--line:#D6DEE9;--az:#1F5FBF;--azb:#E3EEFC;--vd:#1B7547;--vdb:#E0F4E8;--vm:#B3261E;--vmb:#FCE6E3;--lj:#8A4B00;--ljb:#FDF0DA;--navy:#0F2744}
+@media (prefers-color-scheme:dark){:root{--bg:#0E1726;--card:#14203A;--ink:#E7EEF8;--muted:#9AABC3;--line:#2C3C57;--az:#6BA6FF;--azb:#14284A;--vd:#5ED39A;--vdb:#10372A;--vm:#FF8A80;--vmb:#411B1A;--lj:#F2A444;--ljb:#3A2A10;--navy:#0B1A30}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 'Segoe UI',system-ui,sans-serif}
+header{background:var(--navy);color:#fff;padding:12px 16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header h1{font-size:18px;margin:0;flex:1}header button{background:transparent;color:#fff;border:1px solid #ffffff55;border-radius:6px;padding:6px 12px;cursor:pointer}
+nav{display:flex;gap:4px;padding:8px 12px;overflow-x:auto;background:var(--card);border-bottom:1px solid var(--line)}
+nav button{border:0;background:transparent;color:var(--muted);padding:8px 14px;border-radius:6px;cursor:pointer;font:inherit;white-space:nowrap}
+nav button.on{background:var(--azb);color:var(--az);font-weight:600}
+main{max-width:1100px;margin:0 auto;padding:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.card .t{color:var(--muted);font-size:13px}.card .v{font-size:24px;font-weight:700;margin-top:2px}.card .s{font-size:12px;color:var(--muted)}
+.ok{color:var(--vd)}.ruim{color:var(--vm)}
+.aviso{padding:10px 14px;border-radius:8px;margin-bottom:12px;font-size:14px}
+.a-ok{background:var(--vdb);color:var(--vd)}.a-lj{background:var(--ljb);color:var(--lj)}.a-vm{background:var(--vmb);color:var(--vm)}
+table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+th,td{padding:8px 10px;text-align:left;border-bottom:1px solid var(--line);font-size:14px}th{background:var(--azb);color:var(--az);font-size:12px;text-transform:uppercase;letter-spacing:.03em}
+td.r,th.r{text-align:right}.wrap{overflow-x:auto}
+input,button.b{font:inherit}input{padding:9px 10px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink);width:100%}
+.bar{display:flex;gap:8px;margin-bottom:12px}
+button.b{background:var(--az);color:#fff;border:0;border-radius:6px;padding:9px 16px;cursor:pointer;font-weight:600}
+.login{max-width:360px;margin:12vh auto;padding:0 16px}.login .card{display:grid;gap:12px}
+.tag{display:inline-block;padding:1px 8px;border-radius:10px;font-size:12px;background:var(--azb);color:var(--az)}
+.tag.vm{background:var(--vmb);color:var(--vm)}.tag.vd{background:var(--vdb);color:var(--vd)}.tag.lj{background:var(--ljb);color:var(--lj)}
+h2{font-size:16px;margin:20px 0 8px}.muted{color:var(--muted)}
+</style></head><body>
+<div id="app"></div>
+<script>
+'use strict';
+// Página SÓ DE LEITURA para o dono. Fala com o Supabase pelo endereço público + chave pública (publishable).
+// Quem lê os dados é decidido no banco: só e-mails da tabela "donos" passam (RLS).
+const SUPA = 'https://gplwkunfigjwtblszqiz.supabase.co';
+const CHAVE = 'sb_publishable_n7lDYaS3a7JtJTtU31DI2A_SZGR5xZ8';
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const brl = n => (+n || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+const num = n => (+n || 0).toLocaleString('pt-BR', { maximumFractionDigits: 3 });
+const pad = n => String(n).padStart(2, '0');
+const hoje = (() => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; })();
+const dBR = s => s ? String(s).slice(0, 10).split('-').reverse().join('/') : '';
+const dhBR = s => s ? dBR(s) + ' ' + String(s).slice(11, 16) : '';
+const guarda = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch { /* sem armazenamento */ } } };
+
+// ---------- sessão ----------
+let sessao = null;
+async function auth(grant, corpo) {
+  const r = await fetch(`${SUPA}/auth/v1/token?grant_type=${grant}`, { method: 'POST', headers: { apikey: CHAVE, 'Content-Type': 'application/json' }, body: JSON.stringify(corpo) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error_description || j.msg || 'Não foi possível entrar');
+  sessao = { token: j.access_token, refresh: j.refresh_token, exp: Date.now() + (j.expires_in - 60) * 1000, email: j.user?.email };
+  guarda.set('fg_refresh', sessao.refresh);
+  return sessao;
+}
+async function tokenValido() {
+  if (sessao && Date.now() < sessao.exp) return sessao.token;
+  const rf = sessao?.refresh || guarda.get('fg_refresh');
+  if (!rf) throw new Error('sessão');
+  await auth('refresh_token', { refresh_token: rf });
+  return sessao.token;
+}
+async function ler(tabela, extra = '') {
+  const tk = await tokenValido(), out = [];
+  for (let de = 0; ; de += 1000) {
+    const r = await fetch(`${SUPA}/rest/v1/espelho?tabela=eq.${tabela}&select=id,dados,atualizado&order=id.asc${extra}`, { headers: { apikey: CHAVE, Authorization: 'Bearer ' + tk, Range: `${de}-${de + 999}`, 'Range-Unit': 'items' } });
+    if (r.status === 401) throw new Error('sessão');
+    if (!r.ok) throw new Error('Erro ao ler os dados (' + r.status + ')');
+    const lote = await r.json(); out.push(...lote.map(x => ({ ...x.dados, _id: x.id, _atual: x.atualizado })));
+    if (lote.length < 1000) break;
+  }
+  return out;
+}
+
+// ---------- telas ----------
+const abas = [['inicio', 'Início'], ['vendas', 'Vendas'], ['financeiro', 'Financeiro'], ['estoque', 'Estoque'], ['os', 'Ordens de serviço'], ['clientes', 'Clientes']];
+let aba = 'inicio', cache = {};
+async function dados(n) { return cache[n] || (cache[n] = await ler(n)); }
+const porId = l => Object.fromEntries(l.map(x => [x.id ?? x._id, x]));
+const tabela = (cols, linhas) => `<div class="wrap"><table><tr>${cols.map(c => `<th class="${c.r ? 'r' : ''}">${esc(c.h)}</th>`).join('')}</tr>${linhas.map(l => `<tr>${cols.map(c => `<td class="${c.r ? 'r' : ''}">${c.f(l)}</td>`).join('')}</tr>`).join('') || `<tr><td colspan="${cols.length}" class="muted">Nada para mostrar.</td></tr>`}</table></div>`;
+
+function login(msg) {
+  $('#app').innerHTML = `<div class="login"><div class="card"><h2 style="margin:0">FrioGest — Consulta do dono</h2><div class="muted">Entre com o e-mail e a senha que foram criados para você.</div>
+    ${msg ? `<div class="aviso a-vm">${esc(msg)}</div>` : ''}
+    <input id="em" type="email" placeholder="E-mail" autocomplete="username"><input id="se" type="password" placeholder="Senha" autocomplete="current-password">
+    <button class="b" id="ent">Entrar</button></div></div>`;
+  const go = async () => { try { await auth('password', { email: $('#em').value.trim(), password: $('#se').value }); cache = {}; app(); } catch (e) { login(/Invalid login/i.test(e.message) ? 'E-mail ou senha incorretos.' : e.message); } };
+  $('#ent').onclick = go; $('#se').onkeydown = e => { if (e.key === 'Enter') go(); };
+}
+
+async function app() {
+  $('#app').innerHTML = `<header><h1>FrioGest — Consulta</h1><span id="stat" class="muted" style="color:#fff9"></span><button id="atu">Atualizar</button><button id="sai">Sair</button></header>
+    <nav>${abas.map(([k, t]) => `<button data-a="${k}" class="${k === aba ? 'on' : ''}">${t}</button>`).join('')}</nav><main id="m">Carregando…</main>`;
+  document.querySelectorAll('nav button').forEach(b => b.onclick = () => { aba = b.dataset.a; document.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x === b)); desenha(); });
+  $('#atu').onclick = () => { cache = {}; desenha(); };
+  $('#sai').onclick = () => { guarda.set('fg_refresh', null); sessao = null; login(); };
+  desenha();
+}
+
+async function desenha() {
+  const m = $('#m'); m.textContent = 'Carregando…';
+  try {
+    const st = (await dados('_status'))[0];
+    const quando = st?._atual || st?.loja_em;
+    const min = quando ? Math.round((Date.now() - new Date(quando)) / 60000) : null;
+    $('#stat').textContent = quando ? 'Loja enviou dados ' + (min < 1 ? 'agora' : min < 60 ? `há ${min} min` : min < 1440 ? `há ${Math.round(min / 60)} h` : `há ${Math.round(min / 1440)} dia(s)`) : 'Nenhum dado ainda';
+    const velho = min != null && min > 180;
+    const aviso = !quando ? '<div class="aviso a-lj">A loja ainda não enviou dados.</div>' : velho ? '<div class="aviso a-lj">Os dados podem estar desatualizados: o computador da loja não envia há mais de 3 horas (desligado ou sem internet).</div>' : '';
+    m.innerHTML = aviso + await ({ inicio, vendas, financeiro, estoque, os: ordens, clientes })[aba]();
+    const busca = m.querySelector('#q'); if (busca) busca.oninput = () => { const q = busca.value.toLowerCase(); m.querySelectorAll('tbody tr, table tr:not(:first-child)').forEach(tr => tr.style.display = tr.textContent.toLowerCase().includes(q) ? '' : 'none'); };
+  } catch (e) {
+    if (e.message === 'sessão') { guarda.set('fg_refresh', null); sessao = null; return login('Sua sessão expirou. Entre de novo.'); }
+    m.innerHTML = `<div class="aviso a-vm">${esc(e.message)}</div>`;
+  }
+}
+
+const vendaValida = v => v.status !== 'cancelada';
+const liquido = v => (+v.total || 0) - (+v.devolvido || 0);
+
+async function inicio() {
+  const [vendas, lanc, prod, osl] = await Promise.all([dados('vendas'), dados('lancamentos'), dados('produtos'), dados('os')]);
+  const mes = hoje.slice(0, 7);
+  const vh = vendas.filter(v => vendaValida(v) && String(v.created_at).slice(0, 10) === hoje);
+  const vm = vendas.filter(v => vendaValida(v) && String(v.created_at).slice(0, 7) === mes);
+  const abertos = lanc.filter(l => !l.pago && !l.cancelado);
+  const rec = abertos.filter(l => l.tipo === 'receber'), pag = abertos.filter(l => l.tipo === 'pagar');
+  const soma = (a, f = x => x.valor) => a.reduce((s, x) => s + (+f(x) || 0), 0);
+  const venc = a => a.filter(l => l.vencimento && l.vencimento < hoje);
+  const baixo = prod.filter(p => p.ativo && p.tipo === 'peca' && p.minimo > 0 && p.estoque <= p.minimo);
+  const osAbertas = osl.filter(o => !['concluida', 'faturada', 'cancelada'].includes(o.status));
+  const caixaHoje = lanc.filter(l => l.pago && !l.cancelado && l.pago_em && String(l.pago_em).slice(0, 10) === hoje);
+  const card = (t, v, s, cls = '') => `<div class="card"><div class="t">${t}</div><div class="v ${cls}">${v}</div><div class="s">${s || ''}</div></div>`;
+  return `<div class="grid">
+    ${card('Vendas hoje', brl(soma(vh, liquido)), vh.length + ' venda(s)')}
+    ${card('Vendas no mês', brl(soma(vm, liquido)), vm.length + ' venda(s)')}
+    ${card('A receber (em aberto)', brl(soma(rec)), venc(rec).length ? `<span class="ruim">${venc(rec).length} vencida(s): ${brl(soma(venc(rec)))}</span>` : 'nenhuma vencida')}
+    ${card('A pagar (em aberto)', brl(soma(pag)), venc(pag).length ? `<span class="ruim">${venc(pag).length} vencida(s): ${brl(soma(venc(pag)))}</span>` : 'nenhuma vencida')}
+    ${card('Entrou no caixa hoje', brl(soma(caixaHoje.filter(l => l.tipo === 'receber'))), 'saiu ' + brl(soma(caixaHoje.filter(l => l.tipo === 'pagar'))))}
+    ${card('Estoque baixo', baixo.length, 'produtos no mínimo ou abaixo', baixo.length ? 'ruim' : 'ok')}
+    ${card('OS em andamento', osAbertas.length, 'abertas / em execução')}
+  </div>
+  <h2>Contas vencidas e dos próximos 7 dias</h2>
+  ${tabela([{ h: 'Tipo', f: l => `<span class="tag ${l.tipo === 'pagar' ? 'vm' : 'vd'}">${l.tipo === 'pagar' ? 'a pagar' : 'a receber'}</span>` }, { h: 'Descrição', f: l => esc(l.descricao) }, { h: 'Vencimento', f: l => dBR(l.vencimento) + (l.vencimento < hoje ? ' <span class="tag vm">vencida</span>' : '') }, { h: 'Valor', r: 1, f: l => brl(l.valor) }],
+    abertos.filter(l => l.vencimento && l.vencimento <= new Date(Date.now() + 7 * 864e5).toISOString().slice(0, 10)).sort((a, b) => a.vencimento.localeCompare(b.vencimento)))}`;
+}
+
+async function vendas() {
+  const [v, cl, us] = await Promise.all([dados('vendas'), dados('clientes'), dados('usuarios')]);
+  const C = porId(cl), U = porId(us);
+  const l = [...v].sort((a, b) => String(b.created_at).localeCompare(String(a.created_at))).slice(0, 300);
+  return `<div class="bar"><input id="q" placeholder="Buscar por número, cliente, vendedor…"></div>` + tabela([
+    { h: 'Nº', f: x => x.numero }, { h: 'Data', f: x => dhBR(x.created_at) }, { h: 'Cliente', f: x => esc(C[x.cliente_id]?.nome || 'Consumidor') }, { h: 'Vendedor', f: x => esc(U[x.vendedor_id]?.nome || '') },
+    { h: 'Pagamento', f: x => esc(x.forma_pgto || '') }, { h: 'Total', r: 1, f: x => brl(x.total) }, { h: 'Situação', f: x => x.status === 'cancelada' ? '<span class="tag vm">cancelada</span>' : x.devolvido > 0 ? '<span class="tag lj">devolução</span>' : '<span class="tag vd">concluída</span>' }], l)
+    + '<div class="muted" style="margin-top:6px">Mostrando as 300 vendas mais recentes.</div>';
+}
+
+async function financeiro() {
+  const [lanc, cl] = await Promise.all([dados('lancamentos'), dados('clientes')]);
+  const C = porId(cl), ab = lanc.filter(l => !l.pago && !l.cancelado).sort((a, b) => String(a.vencimento || '9').localeCompare(String(b.vencimento || '9')));
+  const cols = [{ h: 'Vencimento', f: l => dBR(l.vencimento) + (l.vencimento && l.vencimento < hoje ? ' <span class="tag vm">vencida</span>' : '') }, { h: 'Descrição', f: l => esc(l.descricao) }, { h: 'Cliente / fornecedor', f: l => esc(C[l.cliente_id]?.nome || l.pessoa || '') }, { h: 'Valor', r: 1, f: l => brl(l.valor) }];
+  const t = x => x.reduce((s, l) => s + l.valor, 0);
+  const rec = ab.filter(l => l.tipo === 'receber'), pag = ab.filter(l => l.tipo === 'pagar');
+  const pagos = lanc.filter(l => l.pago && !l.cancelado).sort((a, b) => String(b.pago_em).localeCompare(String(a.pago_em))).slice(0, 30);
+  return `<h2>A receber — ${brl(t(rec))}</h2>${tabela(cols, rec)}<h2>A pagar — ${brl(t(pag))}</h2>${tabela(cols, pag)}
+    <h2>Últimos pagamentos e recebimentos</h2>${tabela([{ h: 'Data', f: l => dBR(l.pago_em) }, { h: 'Tipo', f: l => l.tipo === 'pagar' ? 'pago' : 'recebido' }, { h: 'Descrição', f: l => esc(l.descricao) }, { h: 'Valor', r: 1, f: l => brl(l.valor) }], pagos)}`;
+}
+
+async function estoque() {
+  const p = (await dados('produtos')).filter(x => x.ativo).sort((a, b) => String(a.descricao).localeCompare(String(b.descricao)));
+  return `<div class="bar"><input id="q" placeholder="Buscar produto ou código…"></div>` + tabela([
+    { h: 'Código', f: x => esc(x.codigo || '') }, { h: 'Produto', f: x => esc(x.descricao) },
+    { h: 'Estoque', r: 1, f: x => x.tipo === 'servico' ? '<span class="muted">serviço</span>' : `<span class="${x.minimo > 0 && x.estoque <= x.minimo ? 'ruim' : ''}">${num(x.estoque)} ${esc(x.unidade || '')}</span>` },
+    { h: 'Mínimo', r: 1, f: x => x.tipo === 'servico' ? '' : num(x.minimo) }, { h: 'Custo', r: 1, f: x => brl(x.custo) }, { h: 'Preço', r: 1, f: x => brl(x.preco) }], p);
+}
+
+async function ordens() {
+  const [o, cl] = await Promise.all([dados('os'), dados('clientes')]);
+  const C = porId(cl), l = [...o].sort((a, b) => b.numero - a.numero).slice(0, 300);
+  const cor = s => ({ concluida: 'vd', faturada: 'vd', cancelada: 'vm' }[s] || 'lj');
+  return `<div class="bar"><input id="q" placeholder="Buscar por número, cliente, situação…"></div>` + tabela([
+    { h: 'Nº', f: x => x.numero }, { h: 'Aberta em', f: x => dBR(x.created_at) }, { h: 'Cliente', f: x => esc(C[x.cliente_id]?.nome || '') }, { h: 'Tipo', f: x => esc(x.tipo || '') },
+    { h: 'Situação', f: x => `<span class="tag ${cor(x.status)}">${esc(x.status)}</span>` }, { h: 'Agendada', f: x => dBR(x.agendada_para) }, { h: 'Total', r: 1, f: x => brl(x.total) }], l);
+}
+
+async function clientes() {
+  const c = (await dados('clientes')).filter(x => x.ativo).sort((a, b) => String(a.nome).localeCompare(String(b.nome)));
+  return `<div class="bar"><input id="q" placeholder="Buscar cliente, telefone…"></div>` + tabela([
+    { h: 'Nome', f: x => esc(x.nome) }, { h: 'Telefone', f: x => esc(x.telefone || '') }, { h: 'Endereço', f: x => esc(x.endereco || '') }], c);
+}
+
+// ---------- início ----------
+(async () => {
+  if (guarda.get('fg_refresh')) { try { await tokenValido(); return app(); } catch { /* cai no login */ } }
+  login();
+})();
+</script></body></html>

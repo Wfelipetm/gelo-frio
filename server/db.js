@@ -128,6 +128,7 @@ function open(dataDir) {
       pessoa TEXT, ativo INTEGER NOT NULL DEFAULT 1, ultimo_mes TEXT, created_at TEXT NOT NULL DEFAULT (datetime('now','localtime')))`);
     db.pragma('user_version = 3');
   }
+  require('./sync').instalar(db); // fila + gatilhos do espelho na nuvem (só anotam quando settings.sync_on = 1)
   const ins = db.prepare('INSERT OR IGNORE INTO settings(key,value) VALUES(?,?)');
   for (const [k, v] of Object.entries(DEFAULT_SETTINGS)) ins.run(k, v);
   if (!db.prepare('SELECT 1 FROM users LIMIT 1').get()) {

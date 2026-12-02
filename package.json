@@ -20,7 +20,7 @@
   "scripts": {
     "start": "electron .",
     "dev": "node server/dev.js",
-    "test": "node tests/smoke.js && node tests/printer.js && node tests/backup.js",
+    "test": "node tests/smoke.js && node tests/printer.js && node tests/backup.js && node tests/sync.js",
     "dist": "electron-builder --win --x64",
     "baixar": "node scripts/baixar.js",
     "pacote": "node scripts/baixar.js && node scripts/manual-build.js && node scripts/manual-pdf.js Instalar-FrioGest",

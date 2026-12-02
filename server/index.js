@@ -39,7 +39,8 @@ function createServer(opts) {
   const makeBackup = auto => backup.criar(auto).arquivo;
   const backupDoDia = backup.rotina;
 
-  const ctx = { db, S, opts, state, wrap, bad, need: A.need, makeBackup, backup };
+  const sync = require('./sync').makeSync(db, opts);
+  const ctx = { db, S, opts, state, wrap, bad, need: A.need, makeBackup, backup, sync };
   const api = express.Router();
   for (const m of ['core', 'cadastros', 'estoque', 'os', 'vendas', 'financeiro', 'impressao']) require(`./routes/${m}`)(api, ctx);
   app.use('/api', api);
@@ -68,6 +69,7 @@ function createServer(opts) {
       server.once('listening', () => {
         state.port = p; state.host = host;
         backupDoDia();
+        sync.iniciar();
         const contasDoMes = () => { try { ctx.gerarRecorrencias && ctx.gerarRecorrencias(); } catch (e) { console.error('Contas recorrentes:', e.message); } };
         contasDoMes(); // lança as contas fixas do mês (aluguel, luz…) ao abrir e a cada hora
         const t = setInterval(() => { backupDoDia(); contasDoMes(); }, 3600 * 1000); t.unref();
@@ -82,7 +84,7 @@ function createServer(opts) {
     attempt(port);
   });
 
-  const close = () => { try { db.close(); } catch { /* ignora */ } };
+  const close = () => { try { sync.parar(); db.close(); } catch { /* ignora */ } };
   return { app, db, file, listen, close, makeBackup };
 }
 

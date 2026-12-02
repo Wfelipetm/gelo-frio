@@ -133,6 +133,19 @@ module.exports = (r, ctx) => {
     return { ok: true, reiniciar: true };
   }));
 
+  // ---------- espelho na nuvem (Supabase) ----------
+  r.get('/nuvem', need('config'), wrap(() => ctx.sync.status()));
+  r.put('/nuvem', need('config'), wrap(req => {
+    try { ctx.sync.salvar(req.body || {}); } catch (e) { throw bad(e.message); }
+    S.log(req.user, 'nuvem.salvar', `ligado=${!!req.body.ligado}`);
+    return ctx.sync.status();
+  }));
+  r.post('/nuvem/enviar', need('config'), wrap(req => {
+    try { ctx.sync.enviarTudo(); } catch (e) { throw bad(e.message); }
+    S.log(req.user, 'nuvem.enviar_tudo', null);
+    return ctx.sync.status();
+  }));
+
   // ---------- backup ----------
   const BK = /^friogest_\d{4}-\d{2}-\d{2}_\d{6}(_auto)?\.db$/;
   const listBackups = () => !fs.existsSync(opts.backupDir) ? [] :

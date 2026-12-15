@@ -294,3 +294,40 @@ tr.pg-off,tr.fl-off{display:none}
   #toasts{left:12px;right:12px;bottom:12px}.toast{max-width:none}
   .sv td:nth-child(3),.sv td:nth-child(4){display:none}
 }
+
+/* ---------- celular: cara de aplicativo (barra de abas embaixo, toques maiores) ---------- */
+.tabbar,.scrim{display:none}
+@media(max-width:700px){
+  .burger{display:none}
+  .tabbar{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;z-index:50;background:rgba(255,255,255,.96);backdrop-filter:blur(10px);border-top:1px solid var(--linha);padding:4px 4px calc(4px + env(safe-area-inset-bottom));box-shadow:0 -4px 18px rgba(8,18,35,.08)}
+  .tab-i{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:54px;border:0;background:none;font:inherit;color:var(--txt2);text-decoration:none;border-radius:12px;cursor:pointer;position:relative;-webkit-tap-highlight-color:transparent}
+  .tab-i b{display:grid;place-items:center;width:44px;height:28px;border-radius:14px;transition:background .15s,color .15s}
+  .tab-i span{font-size:11px;font-weight:650;line-height:1.1}
+  .tab-i.on{color:var(--azul)}.tab-i.on b{background:#e4eeff}
+  .tab-i:active b{background:var(--gelo)}
+  .scrim{position:fixed;inset:0;z-index:55;background:rgba(8,18,35,.5)}
+  .side.open ~ .scrim{display:block}
+  .side{width:min(84vw,310px);left:-110%}
+  #view{padding:14px 14px calc(92px + env(safe-area-inset-bottom))}
+  .top{flex-wrap:wrap;min-height:52px;padding:calc(8px + env(safe-area-inset-top)) 14px 8px;gap:8px}
+  .top h1{font-size:19px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .top .sp{display:none}
+  #actions{flex:0 1 auto;justify-content:flex-end;flex-wrap:wrap}
+  #actions:has(.btn:nth-child(2)){flex:1 1 100%}
+  #actions:has(.btn:nth-child(2)) .btn{flex:1 1 auto;justify-content:center}
+  .top .btn{height:40px}
+  input,select,textarea{font-size:16px}
+  input:not([type=checkbox]):not([type=radio]),select{min-height:44px}
+  .btn{min-height:42px}.btn.sm{min-height:36px}
+  .chip{padding:9px 15px}
+  .tab{padding:12px 14px;white-space:nowrap}
+  .tblwrap td a:not(.btn){padding:6px 4px;display:inline-block}
+  .demo-bar{font-size:11px;padding:5px 10px;line-height:1.35}
+  #toasts{bottom:calc(76px + env(safe-area-inset-bottom))}
+  body #nuvem-faixa{bottom:calc(66px + env(safe-area-inset-bottom));font-size:11px}
+  .pager .btn{min-width:44px}
+  .kpi .n{font-size:24px}
+  .card:has(>.tblwrap){background:none;border:0;box-shadow:none;padding:0}
+  .bar label.f{flex:1 1 44%;min-width:0}.bar label.f input[type=date]{width:100%;flex:1;min-width:0}
+  .tblwrap td{padding:6px 0}
+}

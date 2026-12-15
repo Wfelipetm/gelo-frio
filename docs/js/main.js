@@ -84,6 +84,13 @@ async function renderLogin(msg = '', { auto = false } = {}) {
   if ($('#demo-go')) $('#demo-go').onclick = async () => { try { await api('/login', { method: 'POST', body: { username: 'master', password: 'demo-friogest' } }); boot(); } catch (err) { fail(err); } };
 }
 
+// Barra de abas de baixo (só no celular): até 4 atalhos que o perfil pode ver + "Mais" (abre o menu completo)
+const ABAS = ['painel', 'pdv', 'vendas', 'os', 'estoque', 'clientes', 'financeiro', 'gas'];
+function tabbar(items) {
+  const abas = ABAS.map(r => items.find(n => n.r === r)).filter(Boolean).slice(0, 4);
+  const nome = n => (n.r === 'os' && !state.can('os.gerir') ? 'Minhas OS' : n.t.replace('Ordens de serviço', 'OS').replace('Gás refrigerante', 'Gás').replace('Nova venda', 'Vender'));
+  return `<div class="scrim" id="scrim"></div><nav class="tabbar" id="tabbar">${abas.map(n => `<a class="tab-i" data-r="${n.r}" href="#/${n.r}"><b>${icon(n.i, 22)}</b><span>${esc(nome(n))}</span></a>`).join('')}<button class="tab-i" id="tab-mais" type="button"><b>${icon('menu', 22)}</b><span>Mais</span></button></nav>`;
+}
 function renderShell() {
   const items = NAV.filter(allowed);
   const ini = String(state.user.nome || '?').split(/\s+/).map(x => (x.match(/\p{L}/u) || [''])[0]).filter(Boolean).slice(0, 2).join('').toUpperCase();
@@ -96,8 +103,10 @@ function renderShell() {
       <div class="uacts">${state.demo ? '' : `<button class="uact" id="chpw" type="button" title="Trocar senha">${icon('key-round', 16)}<span>Senha</span></button>`}<button class="uact" id="tour" type="button" title="Tour guiado">${icon('compass', 16)}<span>Tour</span></button><button class="uact sair" id="lo" type="button" title="Sair">${icon('log-out', 16)}<span>Sair</span></button></div>
       <button class="ver" id="ver" type="button"><b id="ver-i"></b><span class="vt"><span id="ver-n">Versão</span><small id="ver-s"></small></span></button>
     </div></div></aside>
-    <div class="main">${demoBar}<div id="up-bar"></div><div id="bk-bar"></div><div class="top"><button class="burger" id="burger" aria-label="Menu">${icon('menu', 22)}</button><h1 id="title"></h1><div class="sp"></div><div id="actions" class="bar" style="margin:0"></div></div><div id="view"></div></div></div>`;
+    <div class="main">${demoBar}<div id="up-bar"></div><div id="bk-bar"></div><div class="top"><button class="burger" id="burger" aria-label="Menu">${icon('menu', 22)}</button><h1 id="title"></h1><div class="sp"></div><div id="actions" class="bar" style="margin:0"></div></div><div id="view"></div></div>${tabbar(items)}</div>`;
   $('#burger').onclick = () => $('#side').classList.toggle('open');
+  $('#tab-mais').onclick = () => $('#side').classList.toggle('open');
+  $('#scrim').onclick = () => $('#side').classList.remove('open');
   $('#side').addEventListener('click', e => {
     if (e.target.closest('.nav')) $('#side').classList.remove('open');
     // clicar na barra (fora dos itens, do bloco de versão e dos links do usuário) abre/recolhe o menu — só no computador
@@ -208,6 +217,7 @@ async function route() {
   const [name, ...params] = pathPart.split('/');
   const nav = NAV.find(n => n.r === name && allowed(n)) || NAV.find(n => n.r === 'painel');
   $$('.nav').forEach(a => a.classList.toggle('on', a.dataset.r === nav.r));
+  $$('.tab-i[data-r]').forEach(a => a.classList.toggle('on', a.dataset.r === nav.r)); $('#side')?.classList.remove('open');
   const token = (current = {});
   $$('.ov').forEach(o => o.remove());
   const view = $('#view'); view.innerHTML = '<div class="empty">Carregando…</div>';

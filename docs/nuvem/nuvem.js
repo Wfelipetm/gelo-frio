@@ -218,6 +218,7 @@
 
   // ---------- faixa "cópia da loja" ----------
   function pintarFaixa() {
+    return;   // a faixa "cópia de consulta" foi retirada a pedido (a tela só mostra os dados)
     let f = document.getElementById('nuvem-faixa');
     if (!f) { f = document.createElement('div'); f.id = 'nuvem-faixa'; f.onclick = () => location.reload(); document.body.appendChild(f); }
     const min = lojaEm ? Math.round((Date.now() - new Date(lojaEm)) / 60000) : null;

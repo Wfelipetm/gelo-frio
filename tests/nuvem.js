@@ -84,7 +84,7 @@ const t = async (nome, fn) => { total++; try { await fn(); console.log('  ok   '
     const x = await nuvem('POST', '/login', { username: 'dono@loja.com', password: 'senha-do-dono' });
     assert.strictEqual(x.st, 200, JSON.stringify(x.j));
     assert.strictEqual(x.j.user.role, 'master');
-    assert.ok(!x.j.user.perms.includes('usuarios') && !x.j.user.perms.includes('config'), 'sem menus de administração');
+    assert.ok(!['usuarios', 'config', 'backup', 'auditoria'].some(p => x.j.user.perms.includes(p)), 'sem menus de administração');
   });
   await t('alterações são recusadas (somente leitura)', async () => {
     for (const [m, p] of [['POST', '/vendas'], ['PUT', '/produtos/1'], ['DELETE', '/clientes/1'], ['POST', '/lancamentos']]) assert.strictEqual((await nuvem(m, p, {})).st, 403, m + ' ' + p);

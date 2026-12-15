@@ -74,6 +74,9 @@ html = html.replace('href="/css/app.css"', 'href="css/app.css"')
     '<script src="nuvem/sql-wasm.js"></script>\n<script src="nuvem/servidor.js"></script>\n<script src="nuvem/nuvem.js"></script>\n<script type="module" src="js/main.js"></script>')
   .replace('<title>FrioGest</title>', '<title>FrioGest — Consulta</title>\n<meta name="robots" content="noindex">');
 if (html.includes('"/js/') || html.includes('"/css/')) throw new Error('Sobrou caminho absoluto no index.html');
+// número da versão nos arquivos: o navegador não usa cópia antiga guardada
+const V = Date.now().toString(36);
+html = html.replace(/src="(nuvem\/[^"]+|js\/main\.js)"/g, (m, f) => `src="${f}?v=${V}"`);
 fs.writeFileSync(path.join(DOCS, 'index.html'), html);
 const css = path.join(DOCS, 'css', 'app.css');
 fs.writeFileSync(css, fs.readFileSync(css, 'utf8').replace(/url\(\/fonts\//g, 'url(../fonts/'));

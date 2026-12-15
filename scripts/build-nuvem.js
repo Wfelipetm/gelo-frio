@@ -88,6 +88,8 @@ fs.copyFileSync(path.join(sqljs, 'sql-wasm.js'), path.join(N, 'sql-wasm.js'));
 fs.copyFileSync(path.join(sqljs, 'sql-wasm.wasm'), path.join(N, 'sql-wasm.wasm'));
 fs.copyFileSync(path.join(__dirname, 'nuvem', 'nuvem.js'), path.join(N, 'nuvem.js'));
 fs.writeFileSync(path.join(N, 'servidor.js'), empacotar());
+fs.writeFileSync(path.join(N, 'sw.js'), fs.readFileSync(path.join(__dirname, 'nuvem', 'sw.js'), 'utf8').replace('__V__', V));
+fs.writeFileSync(path.join(DOCS, 'sw.js'), "importScripts('nuvem/sw.js');");
 fs.writeFileSync(path.join(DOCS, '.nojekyll'), '');
 
 const kb = d => { let t = 0; (function w(x) { for (const f of fs.readdirSync(x, { withFileTypes: true })) f.isDirectory() ? w(path.join(x, f.name)) : t += fs.statSync(path.join(x, f.name)).size; })(d); return Math.round(t / 1024); };

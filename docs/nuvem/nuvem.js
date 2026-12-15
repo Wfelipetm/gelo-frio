@@ -165,7 +165,7 @@
   function remontar() { return montando || (montando = montar().finally(() => { montando = null; })); }
 
   // ---------- usuário e respostas fixas ----------
-  const perms = () => services.ROLE_PERMS.supervisor;   // sem Usuários, Configurações e Auditoria
+  const perms = () => services.ROLE_PERMS.supervisor.filter(p => p !== 'backup');   // sem Usuários, Configurações e Auditoria
   const usuario = () => ({ id: 0, username: sessao.email, nome: String(sessao.email).split('@')[0], role: 'master', must_change: false, perms: perms() });
   const resp = (status, body) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 

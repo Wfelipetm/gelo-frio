@@ -262,3 +262,35 @@ a .lu{vertical-align:-3px}
 .sv th:nth-child(3),.sv th:nth-child(4),.sv td:nth-child(3),.sv td:nth-child(4){display:none}
 /* WhatsApp: ícone no lugar do texto */
 .wa-ic{display:inline-flex;vertical-align:middle;color:#16a34a;cursor:pointer;margin-left:6px}.wa-ic:hover{color:#15803d}
+
+/* ---------- paginação automática das tabelas + celular ---------- */
+tr.pg-off,tr.fl-off{display:none}
+.pager .pp{display:flex;align-items:center;gap:6px}.pager .pp select{width:auto;height:30px;padding:0 6px}
+.bar input[type=date]{width:auto}
+@media(max-width:700px){
+  .bar{gap:8px}.bar>*{min-width:0}
+  .bar input[type=search],.bar input.q{flex:1 1 100%;max-width:none}
+  .bar .chips{flex-wrap:nowrap;overflow-x:auto;max-width:100%;padding-bottom:4px;scrollbar-width:none}.bar .chips::-webkit-scrollbar{display:none}.chip{white-space:nowrap;flex-shrink:0}
+  .bar input[type=date]{flex:1 1 130px}
+  .bar .grow{display:none}
+  .card{padding:14px}
+  .kpis{grid-template-columns:1fr 1fr}
+  .tblwrap{margin:0;overflow:visible}
+  .tblwrap table,.tblwrap tbody{display:block}
+  .tblwrap thead{display:none}
+  .tblwrap tr{display:block;border:1px solid var(--linha);border-radius:12px;padding:6px 12px;margin-bottom:10px;background:#fff}
+  .tblwrap td{display:flex;justify-content:space-between;gap:12px;align-items:center;text-align:right;padding:7px 0;border-bottom:1px dashed var(--linha2);overflow-wrap:anywhere}
+  .tblwrap td:last-child{border-bottom:0}
+  .tblwrap td::before{content:attr(data-l);color:var(--txt2);font-size:11px;font-weight:650;text-transform:uppercase;letter-spacing:.5px;text-align:left;flex-shrink:0}
+  .tblwrap td[data-l=""]::before{display:none}.tblwrap td[data-l=""]{justify-content:flex-end}
+  .tblwrap td:empty{display:none}
+  .tblwrap td.r{text-align:right}
+  .tblwrap tr.click:active{background:var(--gelo)}
+  .pager{justify-content:center}.pager .sp{display:none}
+  .tabs{margin-bottom:12px}
+  .modal{width:100%;max-width:100%;border-radius:16px 16px 0 0}.ov{align-items:flex-end;padding:0}
+  .modal .mb{padding:16px;max-height:78vh}.modal footer{padding:12px 16px}.modal footer .btn{flex:1}
+  .top h1,.top .ttl{font-size:17px}
+  #toasts{left:12px;right:12px;bottom:12px}.toast{max-width:none}
+  .sv td:nth-child(3),.sv td:nth-child(4){display:none}
+}

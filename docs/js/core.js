@@ -105,10 +105,51 @@ export function getForm(root) {
 export const fld = (label, inner, cls = '') => `<label class="f ${cls}">${esc(label)}${inner}</label>`;
 export const inp = (name, v = '', extra = '') => `<input name="${name}" value="${esc(v)}" ${extra}>`;
 
-export function table(cols, rows, { empty = 'Nada por aqui ainda.', click = false } = {}) {
+export function table(cols, rows, { empty = 'Nada por aqui ainda.', click = false, por = 0 } = {}) {
   if (!rows.length) return `<div class="empty">${esc(empty)}</div>`;
-  return `<div class="tblwrap"><table><thead><tr>${cols.map(c => `<th class="${c.cls || ''}">${esc(c.h)}</th>`).join('')}</tr></thead><tbody>${rows.map((r, i) =>
-    `<tr ${click ? `class="click" data-i="${i}"` : ''}>${cols.map(c => `<td class="${c.cls || ''}">${c.f(r, i)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+  return `<div class="tblwrap" data-pg${por ? ` data-por="${por}"` : ''}><table><thead><tr>${cols.map(c => `<th class="${c.cls || ''}">${esc(c.h)}</th>`).join('')}</tr></thead><tbody>${rows.map((r, i) =>
+    `<tr ${click ? `class="click" data-i="${i}"` : ''}>${cols.map(c => `<td class="${c.cls || ''}" data-l="${esc(c.h)}">${c.f(r, i)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+}
+
+// Paginação automática de toda tabela criada por table(): as linhas continuam no DOM (os cliques seguem valendo),
+// só ficam escondidas as que não são da página atual.
+let POR_PAGINA = 20;
+function paginar(w) {
+  const todas = [...w.querySelectorAll('tbody > tr')]; todas.forEach(t => { if (t.classList.contains('fl-off')) t.classList.remove('pg-off'); });
+  const trs = todas.filter(t => !t.classList.contains('fl-off'));
+  const por = +w.dataset.por || POR_PAGINA;
+  let pager = w.nextElementSibling?.classList.contains('pager') && w.nextElementSibling.dataset.de === 'tbl' ? w.nextElementSibling : null;
+  if (trs.length <= Math.min(por, 20) && !w.dataset.por) { pager?.remove(); todas.forEach(t => t.classList.remove('pg-off')); return; }
+  if (!pager) { pager = document.createElement('div'); pager.className = 'pager'; pager.dataset.de = 'tbl'; w.after(pager); }
+  const paginas = Math.max(1, Math.ceil(trs.length / por));
+  let pg = Math.min(+w.dataset.pg || 1, paginas);
+  w.dataset.pg = pg;
+  trs.forEach((t, i) => t.classList.toggle('pg-off', i < (pg - 1) * por || i >= pg * por));
+  todas.forEach(t => { if (t.classList.contains('fl-off')) t.classList.remove('pg-off'); });
+  const de = (pg - 1) * por + 1, ate = Math.min(pg * por, trs.length);
+  pager.innerHTML = `<span class="muted">${de}–${ate} de ${trs.length}</span><span class="sp"></span>
+    <label class="muted small pp">por página <select data-pp>${[20, 50, 100].map(n => `<option ${n === por ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+    <button type="button" class="btn sm" data-go="-1" ${pg <= 1 ? 'disabled' : ''} aria-label="Página anterior">${icon('chevron-left', 16)}</button>
+    <span class="small">${pg}/${paginas}</span>
+    <button type="button" class="btn sm" data-go="1" ${pg >= paginas ? 'disabled' : ''} aria-label="Próxima página">${icon('chevron-right', 16)}</button>`;
+  pager.onclick = e => { const b = e.target.closest('[data-go]'); if (!b || b.disabled) return; w.dataset.pg = pg + +b.dataset.go; paginar(w); w.scrollIntoView({ block: 'nearest' }); };
+  pager.querySelector('[data-pp]').onchange = e => { POR_PAGINA = +e.target.value; delete w.dataset.por; w.dataset.pg = 1; document.querySelectorAll('.tblwrap[data-pgok]').forEach(x => { if (x !== w) { delete x.dataset.por; x.dataset.pg = 1; paginar(x); } }); paginar(w); };
+}
+// Filtro instantâneo (no próprio aparelho) das tabelas já carregadas: <input type="search" data-filtra="#seletor">
+const semAcento = x => String(x).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+function filtrar(inp) {
+  const alvo = document.querySelector(inp.dataset.filtra); if (!alvo) return;
+  const termos = semAcento(inp.value).split(/\s+/).filter(Boolean);
+  alvo.querySelectorAll('.tblwrap').forEach(w => {
+    w.querySelectorAll('tbody > tr').forEach(t => { const tx = semAcento(t.textContent); t.classList.toggle('fl-off', !termos.every(x => tx.includes(x))); });
+    w.dataset.pg = 1; paginar(w);
+  });
+}
+export function iniciarPaginacao() {
+  document.addEventListener('input', e => { if (e.target.dataset?.filtra) filtrar(e.target); });
+  const varre = () => document.querySelectorAll('.tblwrap[data-pg]:not([data-pgok])').forEach(w => { w.dataset.pgok = '1'; paginar(w); });
+  new MutationObserver(varre).observe(document.body, { childList: true, subtree: true });
+  varre();
 }
 
 // Campo de busca com lista suspensa. search(q) -> Promise<array>; render(item) -> html; onPick(item)

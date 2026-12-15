@@ -119,7 +119,7 @@ function paginar(w) {
   const trs = todas.filter(t => !t.classList.contains('fl-off'));
   const por = +w.dataset.por || POR_PAGINA;
   let pager = w.nextElementSibling?.classList.contains('pager') && w.nextElementSibling.dataset.de === 'tbl' ? w.nextElementSibling : null;
-  if (trs.length <= Math.min(por, 20) && !w.dataset.por) { pager?.remove(); todas.forEach(t => t.classList.remove('pg-off')); return; }
+  if (w.closest('.modal') || /^#\/(painel)?$/.test(location.hash)) { pager?.remove(); todas.forEach(t => t.classList.remove('pg-off')); return; }
   if (!pager) { pager = document.createElement('div'); pager.className = 'pager'; pager.dataset.de = 'tbl'; w.after(pager); }
   const paginas = Math.max(1, Math.ceil(trs.length / por));
   let pg = Math.min(+w.dataset.pg || 1, paginas);
@@ -127,7 +127,7 @@ function paginar(w) {
   trs.forEach((t, i) => t.classList.toggle('pg-off', i < (pg - 1) * por || i >= pg * por));
   todas.forEach(t => { if (t.classList.contains('fl-off')) t.classList.remove('pg-off'); });
   const de = (pg - 1) * por + 1, ate = Math.min(pg * por, trs.length);
-  pager.innerHTML = `<span class="muted">${de}–${ate} de ${trs.length}</span><span class="sp"></span>
+  pager.innerHTML = `<span class="muted">${trs.length ? `${de}–${ate} de ${trs.length} registro(s)` : 'Nenhum registro'}</span><span class="sp"></span>
     <label class="muted small pp">por página <select data-pp>${[20, 50, 100].map(n => `<option ${n === por ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
     <button type="button" class="btn sm" data-go="-1" ${pg <= 1 ? 'disabled' : ''} aria-label="Página anterior">${icon('chevron-left', 16)}</button>
     <span class="small">${pg}/${paginas}</span>

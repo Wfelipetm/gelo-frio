@@ -1,4 +1,4 @@
-import { icon, $, $$, esc, api, state, toast, fail, modal, getForm, fld, isElectron, ROLES } from './core.js';
+import { icon, $, $$, esc, api, state, toast, fail, modal, getForm, fld, isElectron, ROLES, iniciarPaginacao } from './core.js';
 import { iniciarTour, tourVisto } from './tour.js';
 
 // Barra de título azul (só no programa instalado). Para ver no navegador: abra com ?simular-titlebar
@@ -229,4 +229,5 @@ window.addEventListener('hashchange', route);
 window.addEventListener('friogest:logout', () => { if (state.user) { toast('Sua sessão expirou. Entre novamente.', 'err'); renderLogin(); } });
 window.addEventListener('friogest:mustchange', () => forcePasswordChange());
 document.addEventListener('keydown', e => { if (e.key === 'F5' && !isElectron) return; });
+iniciarPaginacao();
 boot();

@@ -103,8 +103,10 @@ function renderShell() {
       <div class="uacts">${state.demo ? '' : `<button class="uact" id="chpw" type="button" title="Trocar senha">${icon('key-round', 16)}<span>Senha</span></button>`}<button class="uact" id="tour" type="button" title="Tour guiado">${icon('compass', 16)}<span>Tour</span></button><button class="uact sair" id="lo" type="button" title="Sair">${icon('log-out', 16)}<span>Sair</span></button></div>
       <button class="ver" id="ver" type="button"><b id="ver-i"></b><span class="vt"><span id="ver-n">Versão</span><small id="ver-s"></small></span></button>
     </div></div></aside>
-    <div class="main">${demoBar}<div id="up-bar"></div><div id="bk-bar"></div><div class="top"><button class="burger" id="burger" aria-label="Menu">${icon('menu', 22)}</button><h1 id="title"></h1><div class="sp"></div><div id="actions" class="bar" style="margin:0"></div></div><div id="view"></div></div>${tabbar(items)}</div>`;
+    <div class="main">${demoBar}<div id="up-bar"></div><div id="bk-bar"></div><div class="top"><button class="burger" id="burger" aria-label="Menu">${icon('menu', 22)}</button><button class="back" id="back" type="button" aria-label="Voltar">${icon('arrow-left', 22)}</button><h1 id="title"></h1><div class="sp"></div><div id="actions" class="bar" style="margin:0"></div></div><div id="view"></div></div>${tabbar(items)}</div>`;
   $('#burger').onclick = () => $('#side').classList.toggle('open');
+  $('#back').onclick = () => { if (history.length > 1) history.back(); else location.hash = '#/painel'; };
+  $('#tabbar').addEventListener('click', e => { const a = e.target.closest('.tab-i.on[data-r]'); if (a && location.hash.replace(/^#\/?/, '').split('/').length <= 1) $('#view').scrollTo({ top: 0, behavior: 'smooth' }); });
   $('#tab-mais').onclick = () => $('#side').classList.toggle('open');
   $('#scrim').onclick = () => $('#side').classList.remove('open');
   $('#side').addEventListener('click', e => {
@@ -218,6 +220,7 @@ async function route() {
   const nav = NAV.find(n => n.r === name && allowed(n)) || NAV.find(n => n.r === 'painel');
   $$('.nav').forEach(a => a.classList.toggle('on', a.dataset.r === nav.r));
   $$('.tab-i[data-r]').forEach(a => a.classList.toggle('on', a.dataset.r === nav.r)); $('#side')?.classList.remove('open');
+  $('.top')?.classList.toggle('com-voltar', params.length > 0);
   const token = (current = {});
   $$('.ov').forEach(o => o.remove());
   const view = $('#view'); view.innerHTML = '<div class="empty">Carregando…</div>';

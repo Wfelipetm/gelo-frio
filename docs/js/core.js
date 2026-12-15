@@ -47,6 +47,8 @@ export function toast(msg, type = '') {
 }
 export const fail = e => { console.error(e); toast(e.message || String(e), 'err'); };
 
+const PILHA = []; let IGNORAR_POP = 0;
+window.addEventListener('popstate', () => { if (IGNORAR_POP > 0) { IGNORAR_POP--; return; } PILHA[PILHA.length - 1]?.voltar(); });
 // Janela modal. buttons: [{label, cls, onClick(ctrl) -> false para manter aberta}]
 export function modal({ title, html, size = '', buttons = [], onOpen, onClose, closable = true }) {
   const ov = document.createElement('div');
@@ -54,11 +56,16 @@ export function modal({ title, html, size = '', buttons = [], onOpen, onClose, c
   ov.innerHTML = `<div class="modal ${size}" role="dialog"><header><h2>${esc(title)}</h2>${closable ? `<button type="button" data-x aria-label="Fechar">${icon('x', 20)}</button>` : ''}</header>
     <div class="mb">${html || ''}</div><footer><span class="m-err"></span></footer></div>`;
   document.body.appendChild(ov);
+  // botão "voltar" do celular (e do navegador) fecha a janela em vez de sair da tela
+  try { history.pushState({ fgm: 1 }, ''); } catch { /* sem histórico */ }
+  let porVoltar = false; const h0 = location.hash;
   const ctrl = {
     el: ov, body: $('.mb', ov),
-    close: () => { if (!ov.isConnected) return; ov.remove(); document.removeEventListener('keydown', onKey); onClose?.(); },
+    close: () => { if (!ov.isConnected) return; ov.remove(); const ix = PILHA.indexOf(ctrl); if (ix >= 0) PILHA.splice(ix, 1); if (!porVoltar) setTimeout(() => { if (history.state?.fgm && location.hash === h0) { IGNORAR_POP++; history.back(); } }, 0); document.removeEventListener('keydown', onKey); onClose?.(); },
     error: m => { $('.m-err', ov).textContent = m || ''; },
   };
+  ctrl.voltar = () => { porVoltar = true; ctrl.close(); };
+  PILHA.push(ctrl);
   const onKey = e => { if (e.key === 'Escape' && closable && ov === [...document.querySelectorAll('.ov')].pop()) ctrl.close(); };
   document.addEventListener('keydown', onKey);
   if (closable) $('[data-x]', ov).onclick = ctrl.close;

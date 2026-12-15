@@ -12,7 +12,8 @@
     "@fontsource-variable/inter": "^5.3.0",
     "electron": "^45.3.3",
     "electron-builder": "^26.18.0",
-    "lucide-static": "^1.74.0"
+    "lucide-static": "^1.74.0",
+    "sql.js": "^1.8.0"
   },
   "description": "FrioGest - sistema para loja de refrigeração",
   "author": "FrioGest",
@@ -20,7 +21,8 @@
   "scripts": {
     "start": "electron .",
     "dev": "node server/dev.js",
-    "test": "node tests/smoke.js && node tests/printer.js && node tests/backup.js && node tests/sync.js",
+    "nuvem": "node scripts/build-nuvem.js",
+    "test": "node tests/smoke.js && node tests/printer.js && node tests/backup.js && node tests/sync.js && node tests/nuvem.js",
     "dist": "electron-builder --win --x64",
     "baixar": "node scripts/baixar.js",
     "pacote": "node scripts/baixar.js && node scripts/manual-build.js && node scripts/manual-pdf.js Instalar-FrioGest",

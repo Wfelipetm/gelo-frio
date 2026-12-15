@@ -38,6 +38,12 @@ PDV/vendas, orçamentos, estoque (entrada manual e por XML de NF-e de compra), g
 `npm install` · `npm run dev` (servidor sem Electron, dados em dev-data/) · `npm start` (Electron) · `npm test` (API: `tests/smoke.js` 28 testes, `tests/printer.js` 21, `tests/backup.js` 12) · `npm run test:e2e` (UI no Chrome/Edge via CDP, banco temporário, 55 passos; `test:e2e:live` abre a janela; `test:e2e:passo` abre a janela e **pausa antes de cada passo** até existir o arquivo indicado) · `npm run seed` · `npm run dist` (instalador; precisa Windows ou Wine) · `npm run pacote` / `baixar` / `manual`.
 Notas: better-sqlite3 traz binários prontos (inclui win32-x64), então `npmRebuild` está desligado.
 
+## Cópia na nuvem e consulta do dono (Supabase)
+- Projeto Supabase `friogest` (Free, São Paulo). Tabela única `espelho(tabela,id,dados jsonb)` + `donos(email)`; RLS só deixa e-mails de `donos` lerem/escreverem (função `eh_dono()`); cadastro público desligado.
+- `server/sync.js`: gatilhos no SQLite anotam alterações em `sync_outbox` (só com `settings.sync_on=1`); laço de 30 s envia para o Supabase quando há internet. **Sem chave secreta**: o login com e-mail+senha do dono (tela de login do FrioGest) cria o master local, guarda só o refresh token em `<dados>/nuvem.json` e liga o envio. Nunca sobem senhas, fotos, assinaturas, auditoria nem configurações.
+- **Consulta do dono = a própria interface do FrioGest no navegador** (GitHub Pages, pasta `docs/`, gerada por `npm run nuvem`): `scripts/build-nuvem.js` copia `public/` e empacota `server/services.js` + rotas de leitura; `scripts/nuvem/nuvem.js` faz de servidor no navegador (login no Supabase, baixa o espelho, monta SQLite com sql.js e responde GET /api/*; POST/PUT/DELETE são recusados). `tests/nuvem.js` compara as respostas com as do servidor real. **Depois de mudar telas ou rotas de leitura, rode `npm run nuvem` e suba `docs/`** (commits só de `docs/` não publicam versão).
+- Só uma loja deve enviar para o mesmo projeto (os ids se sobrescrevem). Para outra loja, outro projeto Supabase.
+
 ## Documentos de acompanhamento
 - `MELHORIAS.md`: lista viva de melhorias (o que foi feito e o que ainda depende de decisão).
 - `RELATORIO-TESTES.md`: relatório dos testes passo a passo de 25/11/2026 (o que passou, achados e decisões do dono).

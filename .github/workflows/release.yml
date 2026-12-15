@@ -6,7 +6,7 @@ name: Publicar versão
 on:
   push:
     branches: [main]
-    paths-ignore: ['**.md', 'manual/**', '.gitignore']
+    paths-ignore: ['**.md', 'manual/**', 'docs/**', '.gitignore']
   workflow_dispatch:
 
 permissions:

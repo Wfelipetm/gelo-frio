@@ -3,7 +3,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const NAMES = [
+const NAMES = ['eye-off', 
   'snowflake', 'layout-dashboard', 'shopping-cart', 'receipt', 'file-text', 'wrench', 'package', 'flask-conical',
   'users', 'circle-dollar-sign', 'chart-column', 'key-round', 'settings', 'save', 'eye', 'menu', 'x', 'plus',
   'check', 'check-check', 'arrow-left', 'arrow-right', 'download', 'upload', 'undo-2', 'printer', 'tag',

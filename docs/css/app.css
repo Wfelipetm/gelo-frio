@@ -343,3 +343,23 @@ tr.pg-off,tr.fl-off{display:none}
   #view>*{animation:fg-entra .18s ease-out}
 }
 @keyframes fg-entra{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+/* login com cara de app (celular) */
+.login .app-brand{display:none}
+.login .pw{position:relative;display:block}.login .pw input{width:100%;padding-right:46px}
+.login .eye{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:40px;height:40px;display:grid;place-items:center;background:none;border:0;color:var(--txt2);cursor:pointer;border-radius:10px}
+@media (max-width:980px){
+  .login{background:linear-gradient(170deg,#0a2540 0,#0b4f9c 62%,#1a7fe0 100%);min-height:100dvh}
+  .login .side-form{background:none;padding:0;display:flex;flex-direction:column;justify-content:flex-end;min-height:100dvh}
+  .login .app-brand{display:flex;flex-direction:column;align-items:center;gap:10px;color:#fff;text-align:center;flex:1;justify-content:center;padding:36px 24px 20px}
+  .login .app-brand i{width:84px;height:84px;border-radius:24px;background:linear-gradient(140deg,#4cc3ff,#1a5fd0 70%);display:grid;place-items:center;box-shadow:0 14px 34px rgba(0,0,0,.32),inset 0 1px 0 rgba(255,255,255,.35)}
+  .login .app-brand b{font-size:30px;letter-spacing:-.8px;font-weight:750}
+  .login .app-brand span{font-size:13.5px;color:#b9cae4;max-width:260px;line-height:1.4}
+  .login .box{border:0;border-radius:28px 28px 0 0;box-shadow:0 -10px 40px rgba(0,0,0,.28);padding:26px 22px calc(26px + env(safe-area-inset-bottom));width:100%}
+  .login .box .logo.mini{display:none}
+  .login .box h1{font-size:22px}.login .box .sub{margin:2px 0 18px}
+  .login form{gap:14px}
+  .login label.f input{height:52px;font-size:16px;border-radius:14px;background:#f3f6fb;border:1.5px solid transparent;padding:0 14px}
+  .login label.f input:focus{background:#fff;border-color:#2b78e8}
+  .login .btn.lg{height:54px;font-size:16.5px;border-radius:14px;font-weight:700}
+}

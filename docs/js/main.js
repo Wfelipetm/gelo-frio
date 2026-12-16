@@ -61,16 +61,17 @@ async function renderLogin(msg = '', { auto = false } = {}) {
       <div><h2>Gestão completa para a sua loja de refrigeração</h2><p>Venda, orce, controle o estoque e o gás, e acompanhe cada ordem de serviço — tudo em um só lugar.</p>
       <ul>${feats.map(f => `<li><i>${icon(f[0], 17)}</i>${f[1]}</li>`).join('')}</ul></div>
       <div class="foot">Versão ${esc(info.versao || '')}</div></section>
-    <div class="side-form"><div class="box">${logo.replace('class="logo"', 'class="logo mini"')}
+    <div class="side-form"><div class="app-brand"><i>${icon('snowflake', 40)}</i><b>FrioGest</b><span>Vendas, orçamentos, estoque e serviços</span></div><div class="box">${logo.replace('class="logo"', 'class="logo mini"')}
     <h1>Entrar</h1><p class="sub">Acesse com seu usuário e senha.</p>
     <form id="lf"><label class="f">Usuário ou e-mail<input name="username" autocomplete="username" value="${esc(lerCookie('fg_user'))}" ${lerCookie('fg_user') ? '' : 'autofocus'}></label>
-    <label class="f">Senha<input name="password" type="password" autocomplete="current-password" ${lerCookie('fg_user') ? 'autofocus' : ''}></label>
-    <label class="f chk"><span><input type="checkbox" name="lembrar" ${lerCookie('fg_manter') !== '0' ? 'checked' : ''}> Manter conectado neste computador (não guarda a senha)</span></label>
+    <label class="f">Senha<span class="pw"><input name="password" type="password" autocomplete="current-password" ${lerCookie('fg_user') ? 'autofocus' : ''}><button class="eye" id="eye" type="button" aria-label="Mostrar senha">${icon('eye', 20)}</button></span></label>
+    <label class="f chk"><span><input type="checkbox" name="lembrar" ${lerCookie('fg_manter') !== '0' ? 'checked' : ''}> Manter conectado (não guarda a senha)</span></label>
     <div class="alert err ${msg ? '' : 'hide'}" id="lerr">${esc(msg)}</div>
     <button class="btn p lg">Entrar</button>
     ${info.primeiro_acesso && !info.demo ? `<div class="alert info small">Primeiro acesso? Entre com o <b>e-mail e a senha do dono</b> (a cópia na nuvem liga sozinha). Também vale o usuário <b>master</b> com a senha <b>master123</b>: o sistema pede uma senha nova.</div>` : ''}
     </form>
     ${info.demo ? `<div class="demo-card"><div><b>Modo demonstração</b> — dados fictícios, nada é gravado de verdade.</div><button class="btn p" id="demo-go" type="button">${icon('play', 15)} Entrar na demonstração</button></div>` : ''}</div></div></div>`;
+  $('#eye').onclick = () => { const i = $('#lf [name=password]'), ver = i.type === 'password'; i.type = ver ? 'text' : 'password'; $('#eye').innerHTML = icon(ver ? 'eye-off' : 'eye', 20); i.focus(); };
   $('#lf').onsubmit = async e => {
     e.preventDefault();
     const b = getForm(e.target);

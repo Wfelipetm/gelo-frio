@@ -39,7 +39,7 @@ async function boot() {
     state.can = p => state.user.perms.includes(p);
     if (me.user.must_change) { renderShell(); return forcePasswordChange(); }
     renderShell(); route();
-    if (!tourVisto()) { const uid = me.user.id; setTimeout(() => { if (state.user?.id === uid && !tourVisto()) iniciarTour(); }, 700); } // primeiro acesso deste usuário (só se ele ainda estiver logado)
+    if (!window.__nuvemServidor && !tourVisto()) { const uid = me.user.id; setTimeout(() => { if (state.user?.id === uid && !tourVisto()) iniciarTour(); }, 700); } // primeiro acesso deste usuário (só se ele ainda estiver logado)
   } catch (e) {
     if (e.status === 401 || e.status === 0) renderLogin(e.status === 0 ? e.message : '', { auto: e.status === 401 }); else renderLogin(e.message);
   }
@@ -101,7 +101,7 @@ function renderShell() {
     ${items.map(n => { const t = n.r === 'os' && !state.can('os.gerir') ? 'Minhas OS / Agenda' : n.t; return n.grp ? `<div class="navgrp"><span>${n.grp}</span></div>` : `<a class="nav" data-r="${n.r}" href="#/${n.r}" title="${esc(t)}"><b>${icon(n.i, 18)}</b><span class="nl">${esc(t)}</span></a>`; }).join('')}
     <div class="side-foot"><div class="user">
       <div class="uhead"><div class="uav">${esc(ini)}</div><div class="uinfo"><div class="un">${esc(state.user.nome)}</div><span>${esc(ROLES[state.user.role] || state.user.role)}</span></div></div>
-      <div class="uacts">${state.demo ? '' : `<button class="uact" id="chpw" type="button" title="Trocar senha">${icon('key-round', 16)}<span>Senha</span></button>`}<button class="uact" id="tour" type="button" title="Tour guiado">${icon('compass', 16)}<span>Tour</span></button><button class="uact sair" id="lo" type="button" title="Sair">${icon('log-out', 16)}<span>Sair</span></button></div>
+      <div class="uacts">${state.demo ? '' : `<button class="uact" id="chpw" type="button" title="Trocar senha">${icon('key-round', 16)}<span>Senha</span></button>`}${window.__nuvemServidor ? "" : `<button class="uact" id="tour" type="button" title="Tour guiado">${icon("compass", 16)}<span>Tour</span></button>`}<button class="uact sair" id="lo" type="button" title="Sair">${icon('log-out', 16)}<span>Sair</span></button></div>
       <button class="ver" id="ver" type="button"><b id="ver-i"></b><span class="vt"><span id="ver-n">Versão</span><small id="ver-s"></small></span></button>
     </div></div></aside>
     <div class="main">${demoBar}<div id="up-bar"></div><div id="bk-bar"></div><div class="top"><button class="burger" id="burger" aria-label="Menu">${icon('menu', 22)}</button><button class="back" id="back" type="button" aria-label="Voltar">${icon('arrow-left', 22)}</button><h1 id="title"></h1><div class="sp"></div><div id="actions" class="bar" style="margin:0"></div></div><div id="view"></div></div>${tabbar(items)}</div>`;
@@ -119,7 +119,7 @@ function renderShell() {
   });
   $('#lo').onclick = async () => { await api('/logout', { method: 'POST' }).catch(() => {}); renderLogin(); };
   if ($('#chpw')) $('#chpw').onclick = () => changePasswordModal(false);
-  $('#tour').onclick = () => { $('#side').classList.remove('open'); iniciarTour({ marcar: false }); };
+  if ($('#tour')) $('#tour').onclick = () => { $('#side').classList.remove('open'); iniciarTour({ marcar: false }); };
   checarBackupExterno();
   ligarAtualizacao();
 }

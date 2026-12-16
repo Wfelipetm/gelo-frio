@@ -229,6 +229,10 @@
   const css = document.createElement('style');
   css.textContent = '#nuvem-faixa{position:fixed;left:50%;bottom:10px;transform:translateX(-50%);z-index:9999;background:#0f2744;color:#e7eef8;border:1px solid #ffffff33;border-radius:999px;padding:6px 14px;font:12px/1.4 Inter,system-ui,sans-serif;cursor:pointer;box-shadow:0 4px 14px #0004;max-width:92vw;text-align:center}#nuvem-faixa.velho{background:#8a4b00}.splash{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;font-family:Inter,system-ui,sans-serif;color:#55667E;background:#f4f6fa}.splash b{font-size:22px;color:#0a2540;letter-spacing:-.5px;margin-top:14px}.splash span{font-size:14px}.splash-logo{position:relative;width:132px;height:132px;display:grid;place-items:center}.splash-logo svg{border-radius:22px;box-shadow:0 8px 24px #0b5cab55}.splash-anel{position:absolute;inset:0;border-radius:50%;border:4px solid #d5e3f7;border-top-color:#1a5fd0;animation:splash-gira 1s linear infinite}@keyframes splash-gira{to{transform:rotate(360deg)}}';
   document.head.appendChild(css);
+  // somente leitura: nenhum botão de criar/alterar aparece (Nova venda, Novo orçamento, Nova OS, Novo produto, Novo cilindro, Novo cliente, Novo lançamento…)
+  const ro = document.createElement('style');
+  ro.textContent = '#actions,#neq{display:none!important}';
+  document.head.appendChild(ro);
   setInterval(() => { if (nucleo && document.visibilityState === 'visible') { if (Date.now() - montadoEm > 5 * 60 * 1000) remontar().catch(() => {}); pintarFaixa(); } }, 60 * 1000);
   try { if (typeof navigator !== 'undefined' && navigator.serviceWorker && (location.protocol === 'https:' || location.hostname === '127.0.0.1')) navigator.serviceWorker.register('sw.js').catch(() => {}); } catch { /* sem service worker */ }
   const aviso = document.getElementById('root');

@@ -92,7 +92,8 @@ function tabbar(items) {
   return `<div class="scrim" id="scrim"></div><nav class="tabbar" id="tabbar">${abas.map(n => `<a class="tab-i" data-r="${n.r}" href="#/${n.r}"><b>${icon(n.i, 22)}</b><span>${esc(nome(n))}</span></a>`).join('')}<button class="tab-i" id="tab-mais" type="button"><b>${icon('menu', 22)}</b><span>Mais</span></button></nav>`;
 }
 function renderShell() {
-  const items = NAV.filter(allowed);
+  // na página de consulta do dono (somente leitura) não existe "Nova venda"
+  const items = NAV.filter(allowed).filter(n => !(window.__nuvemServidor && n.r === 'pdv'));
   const ini = String(state.user.nome || '?').split(/\s+/).map(x => (x.match(/\p{L}/u) || [''])[0]).filter(Boolean).slice(0, 2).join('').toUpperCase();
   const demoBar = state.demo ? `<div class="demo-bar">${icon('eye', 15)} MODO DEMONSTRAÇÃO — dados fictícios para você conhecer o sistema. Pode mexer à vontade: tudo é descartado ao fechar.</div>` : '';
   let mini = false; try { mini = localStorage.getItem('fg_side_mini') === '1'; } catch { /* sem storage: abre normal */ }

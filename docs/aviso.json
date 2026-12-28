@@ -1,14 +1,8 @@
 {
-  "ativo": false,
-  "id": "pendencia-2026-12",
+  "ativo": true,
+  "id": "pendencia-sistema",
+  "filtro": "sistema",
   "titulo": "Pendência financeira",
-  "subtitulo": "Sistema FrioGest · Aviso de cobrança",
-  "mensagem": "Identificamos pagamento(s) em aberto referente(s) ao sistema FrioGest. Para evitar transtornos, pedimos a gentileza de regularizar.",
-  "itens": [
-    { "descricao": "EXEMPLO — Desenvolvimento e implantação do sistema", "vencimento": "2026-12-15", "valor": 1500.00 },
-    { "descricao": "EXEMPLO — Mensalidade de suporte (dezembro)", "vencimento": "2026-12-25", "valor": 200.00 }
-  ],
-  "pagamento": { "favorecido": "EXEMPLO — Nome do desenvolvedor", "tipo_pix": "celular", "pix": "(00) 00000-0000" },
-  "contato": "EXEMPLO — WhatsApp (00) 00000-0000",
-  "observacao": "Se o pagamento já foi realizado, desconsidere este aviso e nos envie o comprovante."
+  "subtitulo": "Sistema FrioGest · Conta vencida",
+  "mensagem": "Identificamos conta(s) vencida(s) referente(s) ao sistema FrioGest."
 }

@@ -1,7 +1,7 @@
 'use strict';
 // Service worker da consulta do dono: guarda a "casca" do app (telas, estilos, ícones) para abrir na hora
 // e funcionar com sinal ruim. Os DADOS da loja nunca passam por aqui: vêm direto do Supabase, sempre ao vivo.
-const CACHE = 'friogest-my7bm214';
+const CACHE = 'friogest-my7bx6l3';
 const TEMPO_REDE = 4000;   // se a internet demorar mais que isso, usa a cópia guardada
 
 self.addEventListener('install', e => { self.skipWaiting(); });

@@ -1,7 +1,7 @@
 // Aviso de pendência financeira: aparece ao entrar no sistema e só some com "Estou ciente".
 // Os dados (itens, valores, vencimentos, forma de pagamento) vêm de aviso.json (GitHub Pages): para ligar, mudar valores ou desligar
 // basta editar esse arquivo e subir — sem versão nova do programa. Sem internet ou sem o arquivo, nada aparece (nunca trava a loja).
-import { esc } from './core.js';
+import { esc, api } from './core.js';
 
 const URL_AVISO = 'https://wfelipetm.github.io/gelo-frio/aviso.json';
 const CHAVE = 'fg_aviso_ciente';
@@ -49,8 +49,11 @@ const ICONE = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" strok
 export async function avisoPendencia() {
   const a = await buscar();
   if (!a || !a.ativo) return;
-  const itens = Array.isArray(a.itens) ? a.itens : [];
-  if (!itens.length && !a.mensagem) return;
+  // a dívida vem do próprio Financeiro da loja: contas a pagar VENCIDAS e em aberto cuja descrição tem o filtro (padrão: "sistema").
+  // Quando a conta for baixada (paga), o aviso some sozinho.
+  let itens = [];
+  try { itens = (await api('/lancamentos?tipo=pagar&situacao=vencidos&q=' + encodeURIComponent(a.filtro || 'sistema'))).map(l => ({ descricao: l.descricao, vencimento: l.vencimento, valor: l.valor })); } catch { return; }
+  if (!itens.length) return;
   const id = String(a.id || a.mensagem || JSON.stringify(itens));
   try { if (sessionStorage.getItem(CHAVE) === id) return; } catch { /* sem sessionStorage: mostra */ }
   if (document.getElementById('aviso-pend')) return;
@@ -70,7 +73,7 @@ export async function avisoPendencia() {
   ov.setAttribute('role', 'alertdialog'); ov.setAttribute('aria-modal', 'true');
   ov.innerHTML = `<div class="ap"><div class="hd"><i>${ICONE}</i><div><h2>${esc(a.titulo || 'Pendência financeira')}</h2><p>${esc(a.subtitulo || 'Sistema FrioGest')}</p></div></div>
     <div class="bd">${a.mensagem ? `<p class="msg">${esc(a.mensagem)}</p>` : ''}
-    ${itens.length ? `<div class="res"><div><small>Valor em aberto</small><b>${brl(total)}</b></div>${etiqueta}</div><h3>Detalhamento</h3>${linhas}${itens.length > 1 ? `<div class="tot"><span>Total</span><span>${brl(total)}</span></div>` : ''}` : ''}
+    ${itens.length ? `<div class="res"><div><small>Valor vencido</small><b>${brl(total)}</b></div>${etiqueta}</div><h3>Detalhamento</h3>${linhas}${itens.length > 1 ? `<div class="tot"><span>Total</span><span>${brl(total)}</span></div>` : ''}` : ''}
     ${pgHtml}${a.observacao ? `<p class="ob">${esc(a.observacao)}</p>` : ''}
     <button type="button" class="ok" id="aviso-ok">Estou ciente</button></div></div>`;
   document.body.appendChild(ov);

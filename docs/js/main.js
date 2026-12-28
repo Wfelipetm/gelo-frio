@@ -1,4 +1,5 @@
 import { icon, $, $$, esc, api, state, toast, fail, modal, getForm, fld, isElectron, ROLES, iniciarPaginacao } from './core.js';
+import { avisoPendencia } from './aviso.js';
 import { iniciarTour, tourVisto } from './tour.js';
 
 // Barra de título azul (só no programa instalado). Para ver no navegador: abra com ?simular-titlebar
@@ -34,11 +35,12 @@ let current = null;
 async function boot() {
   try {
     const me = await api('/me');
-    try { state.demo = !!(await api('/info')).demo; } catch { state.demo = false; }
+    let versao = ''; try { const inf = await api('/info'); state.demo = !!inf.demo; versao = inf.versao || ''; } catch { state.demo = false; }
+    state.semAviso = state.demo || ['e2e', 'teste'].includes(versao);
     state.user = me.user; state.config = me.config;
     state.can = p => state.user.perms.includes(p);
-    if (me.user.must_change) { renderShell(); return forcePasswordChange(); }
-    renderShell(); route();
+    if (me.user.must_change) { renderShell(); (state.semAviso || avisoPendencia()); return forcePasswordChange(); }
+    renderShell(); route(); (state.semAviso || avisoPendencia());
     if (!window.__nuvemServidor && !tourVisto()) { const uid = me.user.id; setTimeout(() => { if (state.user?.id === uid && !tourVisto()) iniciarTour(); }, 700); } // primeiro acesso deste usuário (só se ele ainda estiver logado)
   } catch (e) {
     if (e.status === 401 || e.status === 0) renderLogin(e.status === 0 ? e.message : '', { auto: e.status === 401 }); else renderLogin(e.message);

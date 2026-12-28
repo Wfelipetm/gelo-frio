@@ -4,7 +4,7 @@
 import { esc, api } from './core.js';
 
 const URL_AVISO = 'https://wfelipetm.github.io/gelo-frio/aviso.json';
-const CHAVE = 'fg_aviso_ciente';
+let relogio = null;   // a cada 1 hora, com o sistema aberto, o aviso volta (e também a cada entrada no sistema)
 const brl = v => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 const dataBr = iso => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || ''); return m ? `${m[3]}/${m[2]}/${m[1]}` : ''; };
 const diasAtraso = iso => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || ''); if (!m) return 0; const h = new Date(); h.setHours(0, 0, 0, 0); return Math.floor((h - new Date(+m[1], +m[2] - 1, +m[3])) / 864e5); };
@@ -47,6 +47,7 @@ const CSS = `
 const ICONE = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 7v6"/><path d="M12 17h.01"/></svg>';
 
 export async function avisoPendencia() {
+  if (!relogio) relogio = setInterval(() => { if (document.querySelector(".side")) avisoPendencia(); }, 60 * 60 * 1000);
   const a = await buscar();
   if (!a || !a.ativo) return;
   // a dívida vem do próprio Financeiro da loja: contas a pagar VENCIDAS e em aberto cuja descrição tem o filtro (padrão: "sistema").
@@ -54,8 +55,6 @@ export async function avisoPendencia() {
   let itens = [];
   try { itens = (await api('/lancamentos?tipo=pagar&situacao=vencidos&q=' + encodeURIComponent(a.filtro || 'sistema'))).map(l => ({ descricao: l.descricao, vencimento: l.vencimento, valor: l.valor })); } catch { return; }
   if (!itens.length) return;
-  const id = String(a.id || a.mensagem || JSON.stringify(itens));
-  try { if (sessionStorage.getItem(CHAVE) === id) return; } catch { /* sem sessionStorage: mostra */ }
   if (document.getElementById('aviso-pend')) return;
 
   const total = a.total != null ? Number(a.total) : itens.reduce((s, i) => s + Number(i.valor || 0), 0);
@@ -80,5 +79,5 @@ export async function avisoPendencia() {
   ov.addEventListener('keydown', e => { if (e.key === 'Escape') e.preventDefault(); });
   const ok = document.getElementById('aviso-ok');
   ok.focus();
-  ok.onclick = () => { try { sessionStorage.setItem(CHAVE, id); } catch { /* ignora */ } ov.remove(); st.remove(); };
+  ok.onclick = () => { ov.remove(); st.remove(); };
 }
